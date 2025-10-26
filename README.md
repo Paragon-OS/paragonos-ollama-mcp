@@ -75,6 +75,12 @@ PORT=3466 ollama-mcp
   ```
 - `OLLAMA_API`: Ollama API endpoint (default: http://localhost:11434)
 
+### Default Model Configuration
+
+The default model is configured in `mcp.json` under `config.defaultModel.default`. When using the `chat_with_ollama` tool, you can omit the `model` parameter and the server will use the default model from the configuration file.
+
+To change the default model at runtime, use the `set_default_model` tool.
+
 ### API Endpoints
 
 - `GET /models` - List available models

@@ -2,6 +2,13 @@
   "name": "ollama-mcp",
   "version": "1.0.3",
   "type": "tool",
+  "config": {
+    "defaultModel": {
+      "type": "string",
+      "default": "Godmoded/llama3-lexi-uncensored:latest",
+      "description": "Default model to use when model parameter is not specified"
+    }
+  },
   "tools": [
     {
       "name": "list_ollama_models",

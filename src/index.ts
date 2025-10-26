@@ -19,13 +19,30 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import type { CallToolRequest } from '@modelcontextprotocol/sdk/types.js';
 import fetch from 'node-fetch';
+import { readFileSync } from 'fs';
+import { join, dirname } from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
 export class OllamaMCPServer {
   private server: Server;
   private ollamaApi: string;
+  private defaultModel: string;
 
   constructor(ollamaApi: string = 'http://localhost:11434') {
     this.ollamaApi = ollamaApi;
+    
+    // Read default model from mcp.json
+    try {
+      const mcpConfigPath = join(__dirname, '..', 'mcp.json');
+      const mcpConfigContent = readFileSync(mcpConfigPath, 'utf-8');
+      const mcpConfig = JSON.parse(mcpConfigContent);
+      this.defaultModel = mcpConfig.config?.defaultModel?.default || 'llama2';
+    } catch {
+      this.defaultModel = 'llama2';
+    }
     this.server = new Server(
       {
         name: 'ollama-mcp',
@@ -39,6 +56,14 @@ export class OllamaMCPServer {
     );
 
     this.setupTools();
+  }
+
+  private setDefaultModel(model: string): void {
+    this.defaultModel = model;
+  }
+
+  private getDefaultModel(): string {
+    return this.defaultModel;
   }
 
   private setupTools() {
@@ -69,14 +94,14 @@ export class OllamaMCPServer {
           },
           {
             name: 'chat_with_ollama',
-            description: 'Chat with an Ollama model',
+            description: 'Chat with an Ollama model (uses default model if model not specified)',
             inputSchema: {
               type: 'object',
-              required: ['model', 'messages'],
+              required: ['messages'],
               properties: {
                 model: {
                   type: 'string',
-                  description: 'Name of the model to chat with',
+                  description: 'Name of the model to chat with (optional, uses default if not specified)',
                 },
                 messages: {
                   type: 'array',
@@ -110,6 +135,20 @@ export class OllamaMCPServer {
                 name: {
                   type: 'string',
                   description: 'Name of the model to get information about',
+                },
+              },
+            },
+          },
+          {
+            name: 'set_default_model',
+            description: 'Set the default Ollama model for chat operations',
+            inputSchema: {
+              type: 'object',
+              required: ['model'],
+              properties: {
+                model: {
+                  type: 'string',
+                  description: 'Name of the model to set as default',
                 },
               },
             },
@@ -157,14 +196,15 @@ export class OllamaMCPServer {
           }
 
           case 'chat_with_ollama': {
-            if (!args?.model || !args?.messages) {
-              throw new Error('Model and messages are required');
+            if (!args?.messages) {
+              throw new Error('Messages are required');
             }
+            const model = args.model || this.defaultModel;
             const response = await fetch(`${this.ollamaApi}/api/chat`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
-                model: args.model,
+                model: model,
                 messages: args.messages,
                 stream: false,
               }),
@@ -195,6 +235,22 @@ export class OllamaMCPServer {
                 {
                   type: 'text',
                   text: JSON.stringify(data, null, 2),
+                },
+              ],
+            };
+          }
+
+          case 'set_default_model': {
+            if (!args?.model || typeof args.model !== 'string') {
+              throw new Error('Model name is required');
+            }
+            const modelName = args.model as string;
+            this.setDefaultModel(modelName);
+            return {
+              content: [
+                {
+                  type: 'text',
+                  text: JSON.stringify({ defaultModel: this.getDefaultModel() }, null, 2),
                 },
               ],
             };
