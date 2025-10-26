@@ -16,7 +16,7 @@
  */
 import { OllamaMCPServer } from './index.js';
 
-const ollamaApi = process.env.OLLAMA_API || 'http://localhost:11434';
+const ollamaApi = 'http://localhost:11434';
 
 const server = new OllamaMCPServer(ollamaApi);
 
