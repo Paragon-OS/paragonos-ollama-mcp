@@ -71,7 +71,7 @@ export class OllamaMCPServer {
       return {
         tools: [
           {
-            name: 'list_ollama_models',
+            name: 'ollama-llm-list-models',
             description: 'List all available Ollama models',
             inputSchema: {
               type: 'object',
@@ -79,7 +79,7 @@ export class OllamaMCPServer {
             },
           },
           {
-            name: 'pull_ollama_model',
+            name: 'ollama-llm-pull-model',
             description: 'Pull a new Ollama model',
             inputSchema: {
               type: 'object',
@@ -93,7 +93,7 @@ export class OllamaMCPServer {
             },
           },
           {
-            name: 'chat_with_ollama',
+            name: 'ollama-llm-chat',
             description: 'Chat with an Ollama model (uses default model if model not specified)',
             inputSchema: {
               type: 'object',
@@ -126,7 +126,7 @@ export class OllamaMCPServer {
             },
           },
           {
-            name: 'get_ollama_model_info',
+            name: 'ollama-llm-model-info',
             description: 'Get information about a specific Ollama model',
             inputSchema: {
               type: 'object',
@@ -140,7 +140,7 @@ export class OllamaMCPServer {
             },
           },
           {
-            name: 'set_default_model',
+            name: 'ollama-llm-set-default-model',
             description: 'Set the default Ollama model for chat operations',
             inputSchema: {
               type: 'object',
@@ -162,7 +162,7 @@ export class OllamaMCPServer {
 
       try {
         switch (name) {
-          case 'list_ollama_models': {
+          case 'ollama-llm-list-models': {
             const response = await fetch(`${this.ollamaApi}/api/tags`);
             const data = await response.json();
             return {
@@ -175,7 +175,7 @@ export class OllamaMCPServer {
             };
           }
 
-          case 'pull_ollama_model': {
+          case 'ollama-llm-pull-model': {
             if (!args?.name) {
               throw new Error('Model name is required');
             }
@@ -195,7 +195,7 @@ export class OllamaMCPServer {
             };
           }
 
-          case 'chat_with_ollama': {
+          case 'ollama-llm-chat': {
             if (!args?.messages) {
               throw new Error('Messages are required');
             }
@@ -220,7 +220,7 @@ export class OllamaMCPServer {
             };
           }
 
-          case 'get_ollama_model_info': {
+          case 'ollama-llm-model-info': {
             if (!args?.name) {
               throw new Error('Model name is required');
             }
@@ -240,7 +240,7 @@ export class OllamaMCPServer {
             };
           }
 
-          case 'set_default_model': {
+          case 'ollama-llm-set-default-model': {
             if (!args?.model || typeof args.model !== 'string') {
               throw new Error('Model name is required');
             }
