@@ -1,4 +1,7 @@
 # Ollama MCP Server
+
+**Part of ParagonOS by Metarune Labs Pvt Ltd**
+
 An MCP (Model Context Protocol) server for Ollama that enables seamless integration between Ollama's local LLM models and MCP-compatible applications like Claude Desktop.
 
 ## Features
@@ -60,7 +63,7 @@ ollama-mcp
 The server will start on port 3456 by default. You can specify a different port using the PORT environment variable:
 
 ```bash
-PORT=3457 ollama-mcp
+PORT=3466 ollama-mcp
 ```
 
 ### Environment Variables
@@ -68,7 +71,7 @@ PORT=3457 ollama-mcp
 - `PORT`: Server port (default: 3456). Can be used when running directly:
   ```bash
   # When running directly
-  PORT=3457 ollama-mcp
+  PORT=3466 ollama-mcp
   ```
 - `OLLAMA_API`: Ollama API endpoint (default: http://localhost:11434)
 
@@ -83,8 +86,8 @@ PORT=3457 ollama-mcp
 
 1. Clone the repository:
 ```bash
-git clone https://github.com/rawveg/ollama-mcp.git
-cd ollama-mcp
+git clone https://github.com/Paragon-OS/paragonos-ollama-mcp.git
+cd paragonos-ollama-mcp
 ```
 
 2. Install dependencies:
@@ -118,7 +121,7 @@ AGPL v3.0
 
 ## Star History
 
-[![Star History Chart](https://api.star-history.com/svg?repos=rawveg/ollama-mcp&type=Date)](https://www.star-history.com/#rawveg/ollama-mcp&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=Paragon-OS/paragonos-ollama-mcp&type=Date)](https://www.star-history.com/#Paragon-OS/paragonos-ollama-mcp&Date)
 
 ## Related
 

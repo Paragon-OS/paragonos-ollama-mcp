@@ -14,129 +14,213 @@
  *
  * See the License for the specific language governing permissions and limitations.
  */
-import express from 'express';
+import { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import type { CallToolRequest } from '@modelcontextprotocol/sdk/types.js';
 import fetch from 'node-fetch';
-import type { Request, Response } from 'express';
 
 export class OllamaMCPServer {
-  private app = express();
-  private server: any;
+  private server: Server;
   private ollamaApi: string;
 
   constructor(ollamaApi: string = 'http://localhost:11434') {
     this.ollamaApi = ollamaApi;
-    this.setupRoutes();
+    this.server = new Server(
+      {
+        name: 'ollama-mcp',
+        version: '1.0.9',
+      },
+      {
+        capabilities: {
+          tools: {},
+        },
+      }
+    );
+
+    this.setupTools();
   }
 
-  private setupRoutes() {
-    this.app.use(express.json());
+  private setupTools() {
+    this.server.setRequestHandler(ListToolsRequestSchema, async () => {
+      return {
+        tools: [
+          {
+            name: 'list_ollama_models',
+            description: 'List all available Ollama models',
+            inputSchema: {
+              type: 'object',
+              properties: {},
+            },
+          },
+          {
+            name: 'pull_ollama_model',
+            description: 'Pull a new Ollama model',
+            inputSchema: {
+              type: 'object',
+              required: ['name'],
+              properties: {
+                name: {
+                  type: 'string',
+                  description: 'Name of the model to pull',
+                },
+              },
+            },
+          },
+          {
+            name: 'chat_with_ollama',
+            description: 'Chat with an Ollama model',
+            inputSchema: {
+              type: 'object',
+              required: ['model', 'messages'],
+              properties: {
+                model: {
+                  type: 'string',
+                  description: 'Name of the model to chat with',
+                },
+                messages: {
+                  type: 'array',
+                  description: 'Array of chat messages',
+                  items: {
+                    type: 'object',
+                    required: ['role', 'content'],
+                    properties: {
+                      role: {
+                        type: 'string',
+                        enum: ['system', 'user', 'assistant'],
+                        description: 'Role of the message sender',
+                      },
+                      content: {
+                        type: 'string',
+                        description: 'Content of the message',
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            name: 'get_ollama_model_info',
+            description: 'Get information about a specific Ollama model',
+            inputSchema: {
+              type: 'object',
+              required: ['name'],
+              properties: {
+                name: {
+                  type: 'string',
+                  description: 'Name of the model to get information about',
+                },
+              },
+            },
+          },
+        ],
+      };
+    });
 
-    this.app.get('/models', this.listModels.bind(this));
-    this.app.post('/models/pull', this.pullModel.bind(this));
-    this.app.post('/chat', this.chat.bind(this));
-    this.app.get('/models/:name', this.getModelInfo.bind(this));
-  }
+    this.server.setRequestHandler(CallToolRequestSchema, async (request: CallToolRequest) => {
+      const { name, arguments: args } = request.params;
 
-  private async listModels(req: Request, res: Response) {
-    try {
-      const response = await fetch(`${this.ollamaApi}/api/tags`);
-      const data = await response.json();
-      res.json(data);
-    } catch (error) {
-      res.status(500).json({ error: String(error) });
-    }
-  }
-
-  private async pullModel(req: Request, res: Response) {
-    const { name } = req.body;
-    if (!name) {
-      return res.status(400).json({ error: 'Model name is required' });
-    }
-
-    try {
-      const response = await fetch(`${this.ollamaApi}/api/pull`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name })
-      });
-      const data = await response.json();
-      res.json(data);
-    } catch (error) {
-      res.status(500).json({ error: String(error) });
-    }
-  }
-
-  private async chat(req: Request, res: Response) {
-    const { model, messages } = req.body;
-    
-    if (!model || !messages) {
-      return res.status(400).json({ error: 'Model and messages are required' });
-    }
-
-    try {
-      const response = await fetch(`${this.ollamaApi}/api/chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model,
-          messages,
-          stream: false
-        })
-      });
-      const data = await response.json();
-      res.json(data);
-    } catch (error) {
-      res.status(500).json({ error: String(error) });
-    }
-  }
-
-  private async getModelInfo(req: Request, res: Response) {
-    const { name } = req.params;
-    try {
-      const response = await fetch(`${this.ollamaApi}/api/show`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name })
-      });
-      const data = await response.json();
-      res.json(data);
-    } catch (error) {
-      res.status(500).json({ error: String(error) });
-    }
-  }
-
-  public start(port: number = 3456): Promise<void> {
-    return new Promise((resolve, reject) => {
       try {
-        this.server = this.app.listen(port, () => {
-          console.log(`Ollama MCP Server running on port ${port}`);
-          resolve();
-        });
-
-        this.server.on('error', (error: Error & { code?: string }) => {
-          if (error.code === 'EADDRINUSE') {
-            reject(new Error(`Port ${port} is already in use`));
-          } else {
-            reject(error);
+        switch (name) {
+          case 'list_ollama_models': {
+            const response = await fetch(`${this.ollamaApi}/api/tags`);
+            const data = await response.json();
+            return {
+              content: [
+                {
+                  type: 'text',
+                  text: JSON.stringify(data, null, 2),
+                },
+              ],
+            };
           }
-        });
+
+          case 'pull_ollama_model': {
+            if (!args?.name) {
+              throw new Error('Model name is required');
+            }
+            const response = await fetch(`${this.ollamaApi}/api/pull`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ name: args.name }),
+            });
+            const data = await response.json();
+            return {
+              content: [
+                {
+                  type: 'text',
+                  text: JSON.stringify(data, null, 2),
+                },
+              ],
+            };
+          }
+
+          case 'chat_with_ollama': {
+            if (!args?.model || !args?.messages) {
+              throw new Error('Model and messages are required');
+            }
+            const response = await fetch(`${this.ollamaApi}/api/chat`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                model: args.model,
+                messages: args.messages,
+                stream: false,
+              }),
+            });
+            const data = await response.json();
+            return {
+              content: [
+                {
+                  type: 'text',
+                  text: JSON.stringify(data, null, 2),
+                },
+              ],
+            };
+          }
+
+          case 'get_ollama_model_info': {
+            if (!args?.name) {
+              throw new Error('Model name is required');
+            }
+            const response = await fetch(`${this.ollamaApi}/api/show`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ name: args.name }),
+            });
+            const data = await response.json();
+            return {
+              content: [
+                {
+                  type: 'text',
+                  text: JSON.stringify(data, null, 2),
+                },
+              ],
+            };
+          }
+
+          default:
+            throw new Error(`Unknown tool: ${name}`);
+        }
       } catch (error) {
-        reject(error);
+        return {
+          content: [
+            {
+              type: 'text',
+              text: `Error: ${error instanceof Error ? error.message : String(error)}`,
+            },
+          ],
+          isError: true,
+        };
       }
     });
   }
 
-  public stop(): Promise<void> {
-    return new Promise((resolve, reject) => {
-      if (this.server) {
-        this.server.close((err?: Error) => {
-          if (err) reject(err);
-          else resolve();
-        });
-      } else {
-        resolve();
-      }
-    });
+  async connect() {
+    const transport = new StdioServerTransport();
+    await this.server.connect(transport);
+    console.error('[ollama-mcp] Server started and connected successfully');
   }
 }
 

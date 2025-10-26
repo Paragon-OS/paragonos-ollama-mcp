@@ -92,7 +92,7 @@
   "env": {
     "PORT": {
       "type": "number",
-      "default": 3456,
+      "default": 3466,
       "description": "Port to run the server on"
     },
     "OLLAMA_API": {
